@@ -62,7 +62,7 @@ Copy the repo folder (or clone it) and run `./install.sh` there. That is the who
 
 ## How it works
 
-`extension.js` moves `Main.layoutManager.panelBox` off-screen and hides it while the desktop is showing, and restores it (position + visibility) on `Main.overview`'s `showing`/`hiding` signals. It registers the panel with `affectsStruts: false` so hidden means the work area is the full monitor. Toggling the extension off restores the original chrome/struts and visibility.
+`extension.js` moves `Main.layoutManager.panelBox` off-screen and hides it while the desktop is showing, and restores it (position + visibility) on `Main.overview`'s `showing`/`hiding` signals. It registers the panel with `affectsStruts: false` so hidden means the work area is the full monitor. While the panel is visible in Overview, side docks (cosmic-dock / dash-to-dock) are offset by the panel height so their icons do not overlap the top bar. Toggling the extension off restores the original chrome/struts, visibility, and dock positions.
 
 ## Troubleshooting
 

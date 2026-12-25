@@ -20,6 +20,7 @@ class HideTopBarExtension {
         this._overviewHidingId = 0;
         this._monitorsChangedId = 0;
         this._heightChangedId = 0;
+        this._offsetDocks = new Map();
     }
 
     enable() {
@@ -44,7 +45,9 @@ class HideTopBarExtension {
         this._monitorsChangedId = layoutManager.connect('monitors-changed',
             () => this._sync());
         this._heightChangedId = panelBox.connect('notify::height', () => {
-            if (!this._isOverviewVisible())
+            if (this._isOverviewVisible())
+                this._applyDockOffset();
+            else
                 this._hidePanel();
         });
 
@@ -72,6 +75,8 @@ class HideTopBarExtension {
         this._overviewHidingId = 0;
         this._monitorsChangedId = 0;
         this._heightChangedId = 0;
+
+        this._clearDockOffset();
 
         // Restore the stock top bar exactly as GNOME set it up.
         panelBox.translation_y = 0;
@@ -106,6 +111,7 @@ class HideTopBarExtension {
 
         this._panelBox.translation_y = 0;
         this._panelBox.show();
+        this._applyDockOffset();
     }
 
     _hidePanel() {
@@ -118,6 +124,90 @@ class HideTopBarExtension {
         // still intercept clicks and the shown bar would not be clickable).
         this._panelBox.translation_y = -this._panelBox.height;
         this._panelBox.hide();
+        this._clearDockOffset();
+    }
+
+    _getSideDocks() {
+        return Main.uiGroup.get_children().filter(actor =>
+            actor.name === 'dashtodockContainer' &&
+            (actor.has_style_class_name('left') ||
+             actor.has_style_class_name('right')));
+    }
+
+    // cosmic-dock positions a side dock from the monitor work area. Since we
+    // remove the panel strut, the dock starts at y = 0 and would overlap the
+    // top bar while the overview shows it. Offset the side dock by the panel
+    // height only while the panel is visible, leaving the desktop work area
+    // alone.
+    _applyDockOffset() {
+        if (!this._panelBox)
+            return;
+
+        const height = Math.max(0, Math.round(this._panelBox.height));
+        if (height === 0) {
+            this._clearDockOffset();
+            return;
+        }
+
+        const primaryMonitor = Main.layoutManager.primaryMonitor;
+        const docks = this._getSideDocks().filter(dock => {
+            const monitor = Main.layoutManager.findMonitorForActor(dock);
+            return monitor && primaryMonitor &&
+                monitor.index === primaryMonitor.index;
+        });
+
+        for (const [dock, state] of Array.from(this._offsetDocks.entries())) {
+            if (!docks.includes(dock)) {
+                this._restoreDock(dock, state);
+                this._offsetDocks.delete(dock);
+            }
+        }
+
+        for (const dock of docks) {
+            let state = this._offsetDocks.get(dock);
+            if (!state) {
+                let destroyId = 0;
+                destroyId = dock.connect('destroy', () => {
+                    const current = this._offsetDocks.get(dock);
+                    if (current && current.destroyId === destroyId)
+                        this._offsetDocks.delete(dock);
+                });
+                state = {
+                    originalTranslationY: dock.translation_y,
+                    appliedTranslationY: null,
+                    destroyId,
+                };
+                this._offsetDocks.set(dock, state);
+            }
+
+            // If cosmic-dock changed its own translation since we applied the
+            // offset (for example the dock moved to another side), adopt the
+            // new value instead of clobbering it.
+            if (state.appliedTranslationY !== null &&
+                Math.abs(dock.translation_y - state.appliedTranslationY) > 0.5) {
+                state.originalTranslationY = dock.translation_y;
+            }
+
+            state.appliedTranslationY =
+                state.originalTranslationY + height;
+            dock.translation_y = state.appliedTranslationY;
+        }
+    }
+
+    _restoreDock(dock, state) {
+        if (state.destroyId)
+            dock.disconnect(state.destroyId);
+        if (state.appliedTranslationY !== null &&
+            Math.abs(dock.translation_y - state.appliedTranslationY) <= 0.5) {
+            dock.translation_y = state.originalTranslationY;
+        }
+    }
+
+    _clearDockOffset() {
+        for (const [dock, state] of Array.from(this._offsetDocks.entries())) {
+            this._restoreDock(dock, state);
+            this._offsetDocks.delete(dock);
+        }
     }
 }
 

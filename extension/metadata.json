@@ -1,0 +1,7 @@
+{
+  "name": "Hide Top Bar (On Super)",
+  "description": "Hides the top bar on the desktop and shows it while the Activities overview (Super) is open.",
+  "uuid": "hide-top-bar-local@local",
+  "shell-version": ["42"],
+  "version": 2
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.hide-top-bar-local"
+          path="/org/gnome/shell/extensions/hide-top-bar-local/">
+    <key name="shutdown" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;Delete']</default>
+      <summary>Shutdown shortcut</summary>
+      <description>Keyboard shortcut to open the GNOME shutdown confirmation dialog.</description>
+    </key>
+    <key name="reboot" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;Delete']</default>
+      <summary>Reboot shortcut</summary>
+      <description>Keyboard shortcut to open the GNOME reboot confirmation dialog.</description>
+    </key>
+  </schema>
+</schemalist>

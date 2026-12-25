@@ -1,7 +1,8 @@
 {
   "name": "Hide Top Bar (On Super)",
-  "description": "Hides the top bar on the desktop and shows it while the Activities overview (Super) is open.",
+  "description": "Hides the top bar on the desktop, shows it in the Activities overview, and adds configurable shutdown/reboot shortcuts.",
   "uuid": "hide-top-bar-local@local",
+  "settings-schema": "org.gnome.shell.extensions.hide-top-bar-local",
   "shell-version": ["42"],
-  "version": 2
+  "version": 3
 }

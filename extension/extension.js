@@ -1,5 +1,7 @@
 'use strict';
 
+const { GLib, Meta, Shell } = imports.gi;
+const ExtensionUtils = imports.misc.extensionUtils;
 const Main = imports.ui.main;
 
 /*
@@ -21,6 +23,8 @@ class HideTopBarExtension {
         this._monitorsChangedId = 0;
         this._heightChangedId = 0;
         this._offsetDocks = new Map();
+        this._settings = null;
+        this._keybindingNames = [];
     }
 
     enable() {
@@ -28,6 +32,9 @@ class HideTopBarExtension {
         const panelBox = layoutManager.panelBox;
 
         this._panelBox = panelBox;
+        this._settings = ExtensionUtils.getSettings();
+        this._bindShortcut('shutdown', () => this._quitSession('--power-off'));
+        this._bindShortcut('reboot', () => this._quitSession('--reboot'));
         this._enabled = true;
 
         // Re-register the panel as chrome without struts so the top strip is
@@ -59,6 +66,11 @@ class HideTopBarExtension {
             return;
         this._enabled = false;
 
+        for (const name of this._keybindingNames)
+            Main.wm.removeKeybinding(name);
+        this._keybindingNames = [];
+        this._settings = null;
+
         const layoutManager = Main.layoutManager;
         const panelBox = this._panelBox;
 
@@ -89,6 +101,26 @@ class HideTopBarExtension {
         panelBox.show();
 
         this._panelBox = null;
+    }
+
+    _bindShortcut(name, handler) {
+        Main.wm.addKeybinding(
+            name,
+            this._settings,
+            Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+            Shell.ActionMode.ALL,
+            handler
+        );
+        this._keybindingNames.push(name);
+    }
+
+    _quitSession(option) {
+        Main.overview.hide();
+        try {
+            GLib.spawn_command_line_async(`gnome-session-quit ${option}`);
+        } catch (e) {
+            logError(e, 'hide-top-bar: failed to launch gnome-session-quit');
+        }
     }
 
     _isOverviewVisible() {
